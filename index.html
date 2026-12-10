@@ -1,980 +1,126 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gemma 多模態分析助手 - 影像與語音 - 向日葵暖陽風</title>
-    <style>
-        :root {
-            --mucha-bg-top: #fff4b8;        /* 柔和晨光黃 */
-            --mucha-bg-bottom: #f28c28;     /* 溫暖夕陽橘 */
-            --card-bg: rgba(255, 251, 236, 0.97); /* 奶油暖白卡片 */
-            --border-gold: #d99000;         /* 向日葵金橘邊 */
-            --accent-green: #5f7d32;        /* 葉片綠 */
-            --accent-terracotta: #8b5a2b;   /* 花盤暖棕 */
-            --text-main: #4a3424;           /* 暖深棕文字 */
-            --text-muted: #7a5b3a;          /* 柔和輔助文字 */
-        }
-
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
-            max-width: 720px;
-            margin: 36px auto;
-            padding: 20px;
-            background: linear-gradient(160deg, #fff9d6 0%, #ffe082 30%, #ffbf47 65%, #f28c28 100%);
-            color: var(--text-main);
-            min-height: 100vh;
-            position: relative;
-            box-sizing: border-box;
-        }
-
-        body::before {
-            content: "";
-            position: fixed;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background-image:
-                radial-gradient(circle at 15% 18%, rgba(255, 245, 170, 0.55) 0%, transparent 28%),
-                radial-gradient(circle at 85% 78%, rgba(255, 179, 71, 0.28) 0%, transparent 32%),
-                radial-gradient(circle at 50% 35%, rgba(255, 214, 102, 0.18) 0%, transparent 40%),
-                url("data:image/svg+xml,%3Csvg width='140' height='140' viewBox='0 0 120 120' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23f4b400' fill-opacity='0.10'%3E%3Cellipse cx='60' cy='22' rx='10' ry='18'/%3E%3Cellipse cx='60' cy='98' rx='10' ry='18'/%3E%3Cellipse cx='22' cy='60' rx='18' ry='10'/%3E%3Cellipse cx='98' cy='60' rx='18' ry='10'/%3E%3Cellipse cx='34' cy='34' rx='10' ry='18' transform='rotate(-45 34 34)'/%3E%3Cellipse cx='86' cy='86' rx='10' ry='18' transform='rotate(-45 86 86)'/%3E%3Cellipse cx='86' cy='34' rx='10' ry='18' transform='rotate(45 86 34)'/%3E%3Cellipse cx='34' cy='86' rx='10' ry='18' transform='rotate(45 34 86)'/%3E%3Ccircle cx='60' cy='60' r='12' fill='%238b5a2b' fill-opacity='0.12'/%3E%3C/g%3E%3C/svg%3E");
-            pointer-events: none;
-            z-index: -1;
-        }
-
-        .card {
-            background: var(--card-bg);
-            padding: 40px 36px;
-            border-radius: 30px 12px 30px 12px;
-            border: 2px solid var(--border-gold);
-            box-shadow: 0 20px 45px rgba(139, 90, 43, 0.18), inset 0 0 18px rgba(255, 224, 130, 0.25);
-            position: relative;
-            overflow: hidden;
-        }
-
-        .card::before {
-            content: "";
-            position: absolute;
-            top: -36px;
-            right: -36px;
-            width: 180px;
-            height: 180px;
-            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cg transform='translate(60,60)'%3E%3Cg fill='%23f4b400' fill-opacity='0.35'%3E%3Cellipse cx='0' cy='-34' rx='8' ry='16'/%3E%3Cellipse cx='0' cy='34' rx='8' ry='16'/%3E%3Cellipse cx='-34' cy='0' rx='16' ry='8'/%3E%3Cellipse cx='34' cy='0' rx='16' ry='8'/%3E%3Cellipse cx='-24' cy='-24' rx='8' ry='15' transform='rotate(-45)'/%3E%3Cellipse cx='24' cy='24' rx='8' ry='15' transform='rotate(-45)'/%3E%3Cellipse cx='24' cy='-24' rx='8' ry='15' transform='rotate(45)'/%3E%3Cellipse cx='-24' cy='24' rx='8' ry='15' transform='rotate(45)'/%3E%3C/g%3E%3Ccircle r='14' fill='%238b5a2b' fill-opacity='0.28'/%3E%3Ccircle r='24' fill='none' stroke='%23d99000' stroke-opacity='0.25' stroke-width='2'/%3E%3C/g%3E%3C/svg%3E");
-            background-repeat: no-repeat;
-            background-size: contain;
-            pointer-events: none;
-        }
-
-        .header-title {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            margin-bottom: 8px;
-            border-bottom: 1px solid rgba(217, 144, 0, 0.28);
-            padding-bottom: 14px;
-        }
-
-        .header-icon {
-            width: 36px;
-            height: 36px;
-            color: #f2b705;
-            flex-shrink: 0;
-        }
-
-        h2 {
-            margin: 0;
-            font-size: 1.65rem;
-            color: var(--accent-terracotta);
-            letter-spacing: 0.6px;
-            font-weight: 700;
-        }
-
-        p.subtitle {
-            color: var(--text-muted);
-            font-size: 0.94rem;
-            margin: 14px 0 20px 0;
-            line-height: 1.6;
-        }
-
-        /* 頂部工具列：Repo 連結 + Token 狀態管理 */
-        .top-bar {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: space-between;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 24px;
-        }
-
-        .pill-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 7px 14px;
-            font-size: 0.84rem;
-            font-weight: 600;
-            color: var(--accent-terracotta);
-            text-decoration: none;
-            border: 1px solid var(--border-gold);
-            border-radius: 20px;
-            background: rgba(255, 243, 196, 0.8);
-            cursor: pointer;
-            transition: all 0.2s ease;
-            width: auto;
-            box-shadow: none;
-        }
-
-        .pill-btn:hover {
-            background: #f2b705;
-            color: #fffaf0;
-            border-color: #c97700;
-            transform: translateY(-1px);
-        }
-
-        .token-status-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: #d9534f;
-            display: inline-block;
-        }
-        .token-status-dot.ready {
-            background: var(--accent-green);
-        }
-
-        /* Token 設定抽屜 */
-        #tokenDrawer {
-            display: none;
-            background: #fff8dc;
-            border: 1px dashed var(--border-gold);
-            border-radius: 10px;
-            padding: 14px;
-            margin-bottom: 20px;
-        }
-        .token-input-row {
-            display: flex;
-            gap: 8px;
-            margin-top: 8px;
-        }
-        .token-input-row input {
-            flex: 1;
-            padding: 9px 12px;
-        }
-        .small-action-btn {
-            width: auto;
-            padding: 9px 16px;
-            font-size: 0.88rem;
-            border-radius: 8px;
-            box-shadow: none;
-        }
-
-        /* Skill 1 增強：模式分頁切換器 (避免同時選兩者衝突) */
-        .mode-tabs {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-            background: rgba(255, 236, 179, 0.55);
-            padding: 6px;
-            border-radius: 12px;
-            border: 1px solid rgba(217, 144, 0, 0.35);
-            margin-bottom: 22px;
-        }
-
-        .mode-tab {
-            background: transparent;
-            border: none;
-            color: var(--text-muted);
-            padding: 10px 14px;
-            border-radius: 8px;
-            font-weight: 700;
-            font-size: 0.95rem;
-            cursor: pointer;
-            box-shadow: none;
-            transition: all 0.25s ease;
-        }
-
-        .mode-tab:hover {
-            background: rgba(255, 255, 255, 0.5);
-            color: var(--accent-terracotta);
-            transform: none;
-            box-shadow: none;
-        }
-
-        .mode-tab.active {
-            background: linear-gradient(135deg, #f2b705, #e67e22);
-            color: #fffaf0;
-            box-shadow: 0 4px 10px rgba(230, 126, 34, 0.25);
-        }
-
-        /* Skill 1 增強：拖曳上傳區 (Drag & Drop Zone) */
-        .drop-zone {
-            border: 2px dashed var(--border-gold);
-            border-radius: 14px;
-            background: #fffef8;
-            padding: 26px 18px;
-            text-align: center;
-            cursor: pointer;
-            transition: all 0.25s ease;
-            position: relative;
-        }
-
-        .drop-zone:hover, .drop-zone.dragover {
-            background: #fff6d6;
-            border-color: #c97700;
-            transform: scale(1.005);
-        }
-
-        .drop-zone-icon {
-            font-size: 2rem;
-            margin-bottom: 6px;
-            display: block;
-        }
-
-        .drop-zone-text {
-            font-weight: 600;
-            color: var(--accent-terracotta);
-            font-size: 0.96rem;
-        }
-
-        .drop-zone-sub {
-            font-size: 0.82rem;
-            color: var(--text-muted);
-            margin-top: 4px;
-        }
-
-        .hidden-file-input {
-            display: none;
-        }
-
-        .form-group {
-            margin-bottom: 20px;
-        }
-
-        label {
-            display: block;
-            font-weight: 600;
-            margin-bottom: 8px;
-            font-size: 0.92rem;
-            color: var(--accent-green);
-            letter-spacing: 0.4px;
-        }
-
-        input[type="password"],
-        input[type="text"],
-        textarea {
-            width: 100%;
-            padding: 12px 16px;
-            background: #fffef8;
-            border: 1px solid var(--border-gold);
-            border-radius: 8px;
-            box-sizing: border-box;
-            color: var(--text-main);
-            font-size: 0.95rem;
-            transition: all 0.3s ease;
-        }
-
-        input:focus {
-            outline: none;
-            border-color: #c97700;
-            box-shadow: 0 0 0 3px rgba(242, 183, 5, 0.22);
-        }
-
-        /* Skill 1 增強：Prompt 快捷膠囊按鈕 */
-        .prompt-chips {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-top: 10px;
-        }
-
-        .chip {
-            background: #fff4cc;
-            color: var(--accent-terracotta);
-            border: 1px solid rgba(217, 144, 0, 0.5);
-            border-radius: 16px;
-            padding: 5px 12px;
-            font-size: 0.8rem;
-            font-weight: 600;
-            cursor: pointer;
-            width: auto;
-            box-shadow: none;
-            transition: all 0.2s ease;
-        }
-
-        .chip:hover {
-            background: #f2b705;
-            color: #fffaf0;
-            transform: none;
-            box-shadow: none;
-        }
-
-        .primary-btn {
-            background: linear-gradient(135deg, #f2b705, #e67e22);
-            color: #fffaf0;
-            border: 1px solid #c97700;
-            padding: 14px 20px;
-            font-weight: 700;
-            border-radius: 10px;
-            cursor: pointer;
-            width: 100%;
-            font-size: 1rem;
-            letter-spacing: 0.8px;
-            transition: all 0.3s ease;
-            box-shadow: 0 6px 16px rgba(230, 126, 34, 0.28);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-        }
-
-        .primary-btn:hover:not(:disabled) {
-            background: linear-gradient(135deg, #ffca28, #d35400);
-            transform: translateY(-1px);
-            box-shadow: 0 8px 20px rgba(211, 84, 0, 0.3);
-        }
-
-        .primary-btn:disabled {
-            background: #e8dcc2;
-            color: #9b8667;
-            border-color: #d6c3a1;
-            cursor: not-allowed;
-            box-shadow: none;
-            transform: none;
-        }
-
-        #preview-container {
-            margin-top: 14px;
-            text-align: center;
-        }
-
-        #imagePreview {
-            max-width: 100%;
-            max-height: 260px;
-            border-radius: 10px;
-            display: none;
-            border: 2px solid var(--border-gold);
-            box-shadow: 0 6px 16px rgba(139, 90, 43, 0.12);
-        }
-
-        /* Skill 2 增強：語音即時試聽播放器 */
-        #audioPreviewBox {
-            display: none;
-            margin-top: 14px;
-            padding: 12px;
-            background: #fff8dc;
-            border: 1px solid var(--border-gold);
-            border-radius: 10px;
-        }
-        #audioPreviewBox audio {
-            width: 100%;
-            height: 36px;
-            margin-top: 6px;
-        }
-        .file-badge {
-            font-size: 0.84rem;
-            font-weight: 600;
-            color: var(--accent-terracotta);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .clear-file-btn {
-            background: none;
-            border: none;
-            color: #c0392b;
-            font-size: 0.82rem;
-            cursor: pointer;
-            padding: 2px 6px;
-            width: auto;
-            box-shadow: none;
-        }
-        .clear-file-btn:hover {
-            text-decoration: underline;
-            background: none;
-            transform: none;
-            box-shadow: none;
-        }
-
-        .result-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 8px;
-        }
-
-        .copy-btn {
-            background: #fff3c4;
-            color: var(--accent-terracotta);
-            border: 1px solid var(--border-gold);
-            border-radius: 6px;
-            padding: 4px 10px;
-            font-size: 0.8rem;
-            font-weight: 600;
-            cursor: pointer;
-            width: auto;
-            box-shadow: none;
-        }
-        .copy-btn:hover {
-            background: #f2b705;
-            color: #fff;
-            transform: none;
-            box-shadow: none;
-        }
-
-        #result {
-            padding: 16px;
-            background: #fffef8;
-            border: 1px solid var(--border-gold);
-            border-radius: 10px;
-            white-space: pre-wrap;
-            min-height: 72px;
-            font-size: 0.95rem;
-            color: var(--text-main);
-            line-height: 1.65;
-        }
-
-        /* 載入中旋轉圖示 */
-        .spinner {
-            width: 16px;
-            height: 16px;
-            border: 2.5px solid rgba(255, 255, 255, 0.4);
-            border-top-color: #fff;
-            border-radius: 50%;
-            animation: spin 0.8s linear infinite;
-            display: none;
-        }
-        @keyframes spin {
-            to { transform: rotate(360deg); }
-        }
-
-        .skill-footer {
-            margin-top: 22px;
-            padding-top: 12px;
-            border-top: 1px dashed rgba(217, 144, 0, 0.3);
-            font-size: 0.78rem;
-            color: var(--text-muted);
-            text-align: center;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#fff3c4">
+  <title>AI 教育小幫手｜Gemma 多模態分析</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="card">
-        <div class="header-title">
-            <svg class="header-icon" viewBox="0 0 24 24" aria-hidden="true">
-                <g fill="currentColor">
-                    <ellipse cx="12" cy="4.4" rx="1.7" ry="3"/>
-                    <ellipse cx="12" cy="19.6" rx="1.7" ry="3"/>
-                    <ellipse cx="4.4" cy="12" rx="3" ry="1.7"/>
-                    <ellipse cx="19.6" cy="12" rx="3" ry="1.7"/>
-                    <ellipse cx="6.7" cy="6.7" rx="1.6" ry="2.8" transform="rotate(-45 6.7 6.7)"/>
-                    <ellipse cx="17.3" cy="17.3" rx="1.6" ry="2.8" transform="rotate(-45 17.3 17.3)"/>
-                    <ellipse cx="17.3" cy="6.7" rx="1.6" ry="2.8" transform="rotate(45 17.3 6.7)"/>
-                    <ellipse cx="6.7" cy="17.3" rx="1.6" ry="2.8" transform="rotate(45 6.7 17.3)"/>
-                </g>
-                <circle cx="12" cy="12" r="3.2" fill="#8b5a2b"/>
-                <circle cx="12" cy="12" r="4.6" fill="none" stroke="#8b5a2b" stroke-opacity="0.35" stroke-width="0.7"/>
-            </svg>
-            <h2>Gemma 多模態分析助手</h2>
-        </div>
-        <p class="subtitle">向日葵暖陽風格介面，支援影像辨識與語音轉文字（Whisper），再交由 gemma-4-31B-it 做摘要與分析。</p>
+  <main class="page-shell">
+    <header class="hero">
+      <div class="brand-mark" aria-hidden="true">✿</div>
+      <div>
+        <p class="eyebrow">GEMMA MULTIMODAL EDUCATION ASSISTANT</p>
+        <h1>AI 教育小幫手</h1>
+        <p class="subtitle">讓影像與聲音，成為教學現場的靈感助手。</p>
+      </div>
+      <a class="repo-link" href="https://github.com/kiki190097/course-demo" target="_blank" rel="noopener noreferrer">GitHub 原始碼 ↗</a>
+    </header>
 
-        <!-- 頂部工具列 -->
-        <div class="top-bar">
-            <a class="pill-btn" href="https://github.com/kiki190097/course-demo" target="_blank" rel="noopener noreferrer">GitHub 原始碼 ↗</a>
-            <button type="button" class="pill-btn" onclick="toggleTokenDrawer()">
-                <span id="tokenDot" class="token-status-dot"></span>
-                <span id="tokenStatusText">設定 HF Token</span>
-            </button>
+    <nav class="mode-tabs" aria-label="選擇工具">
+      <button class="tab-button active" type="button" data-panel="art-panel" aria-selected="true">🎨 美術作品評析</button>
+      <button class="tab-button" type="button" data-panel="voice-panel" aria-selected="false">🎙 教師語音紀錄</button>
+    </nav>
+
+    <section class="workspace">
+      <section class="tool-panel" id="art-panel">
+        <div class="section-heading">
+          <span class="section-icon">🎨</span>
+          <div>
+            <p class="eyebrow">IMAGE · GEMMA VISION</p>
+            <h2>學生美術作品評析</h2>
+            <p>上傳學生作品，取得具體、正向且適合教學使用的觀察與回饋。</p>
+          </div>
         </div>
 
-        <!-- Token 管理區塊 -->
-        <div id="tokenDrawer">
-            <label for="tokenField" style="margin-bottom: 4px;">Hugging Face Access Token（僅儲存在本機瀏覽器）</label>
-            <div class="token-input-row">
-                <input type="password" id="tokenField" placeholder="hf_xxxxxxxxxxxxxxxxxxxx">
-                <button type="button" class="primary-btn small-action-btn" onclick="saveTokenFromDrawer()">儲存</button>
-            </div>
+        <div class="field">
+          <label for="imageInput">上傳作品照片</label>
+          <input id="imageInput" type="file" accept="image/*">
+          <p class="field-hint">建議拍攝完整作品，光線充足、避免反光。</p>
+          <div class="preview-wrap"><img id="imagePreview" alt="學生作品預覽"></div>
         </div>
 
-        <!-- 模式切換分頁 -->
-        <div class="mode-tabs" role="tablist">
-            <button type="button" class="mode-tab active" id="tabImage" onclick="switchMode('image')">🖼️ 影像辨識模式</button>
-            <button type="button" class="mode-tab" id="tabAudio" onclick="switchMode('audio')">🎙️ 語音分析模式</button>
+        <div class="field two-columns">
+          <div>
+            <label for="gradeLevel">學生年級</label>
+            <select id="gradeLevel">
+              <option value="國小低年級（一至二年級）">國小低年級（一至二年級）</option>
+              <option value="國小中年級（三至四年級）">國小中年級（三至四年級）</option>
+              <option value="國小高年級（五至六年級）">國小高年級（五至六年級）</option>
+              <option value="未指定年級">未指定</option>
+            </select>
+          </div>
+          <div>
+            <label for="artFocus">評析重點</label>
+            <select id="artFocus">
+              <option value="請綜合觀察構圖、色彩、造形、創意與材料技法">綜合觀察</option>
+              <option value="請特別著重構圖與畫面安排">構圖與畫面安排</option>
+              <option value="請特別著重色彩運用與情緒表達">色彩與情緒表達</option>
+              <option value="請特別著重造形、細節與創意表現">造形與創意表現</option>
+              <option value="請特別著重材料運用與技法">材料與技法</option>
+            </select>
+          </div>
         </div>
 
-        <!-- 影像上傳面板 -->
-        <div id="imagePanel" class="form-group">
-            <label>上傳圖片（支援點擊或直接拖曳檔案至此）</label>
-            <div class="drop-zone" id="imageDropZone" onclick="document.getElementById('imageInput').click()">
-                <span class="drop-zone-icon">🌻</span>
-                <div class="drop-zone-text">點擊選擇圖片，或將圖片拖曳到這裡</div>
-                <div class="drop-zone-sub">支援 JPG、PNG、WebP（會自動壓縮至 1024px 以加快分析速度）</div>
-            </div>
-            <input type="file" id="imageInput" class="hidden-file-input" accept="image/*" onchange="handleImageFile(this.files[0])">
+        <div class="field">
+          <label for="artPrompt">補充教學目標（選填）</label>
+          <textarea id="artPrompt" rows="3" placeholder="例如：本次課程主題是「我的奇幻想像」，希望學生練習用形狀組合角色。"></textarea>
+        </div>
+        <button class="primary-button" id="analyzeArtBtn" type="button">開始評析作品 <span>→</span></button>
+        <p class="privacy-note">提醒：請勿上傳含有學生姓名、臉部或其他可識別個人資料的照片。AI 回饋僅供形成性評量參考，教師仍應依課程目標與學生歷程判斷。</p>
+      </section>
 
-            <div id="preview-container">
-                <img id="imagePreview" alt="圖片預覽">
-                <div id="imageMeta" style="display:none; margin-top:8px;">
-                    <button type="button" class="clear-file-btn" onclick="clearSelectedFiles()">✕ 移除目前圖片</button>
-                </div>
-            </div>
+      <section class="tool-panel hidden" id="voice-panel">
+        <div class="section-heading">
+          <span class="section-icon">🎙</span>
+          <div>
+            <p class="eyebrow">AUDIO · WHISPER + GEMMA</p>
+            <h2>教師語音教學紀錄</h2>
+            <p>將課後口述、教學觀察或會議紀錄轉成文字，整理重點與後續行動。</p>
+          </div>
         </div>
 
-        <!-- 語音上傳面板 -->
-        <div id="audioPanel" class="form-group" style="display: none;">
-            <label>上傳語音檔（支援點擊或直接拖曳音檔至此）</label>
-            <div class="drop-zone" id="audioDropZone" onclick="document.getElementById('audioInput').click()">
-                <span class="drop-zone-icon">🎧</span>
-                <div class="drop-zone-text">點擊選擇音檔，或將語音檔拖曳到這裡</div>
-                <div class="drop-zone-sub">支援 MP3、WAV、M4A、OGG、WebM（上限 25 MB，先經 Whisper 轉逐字稿）</div>
-            </div>
-            <input type="file" id="audioInput" class="hidden-file-input" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.webm" onchange="handleAudioFile(this.files[0])">
-
-            <div id="audioPreviewBox">
-                <div class="file-badge">
-                    <span id="audioFileName">已選擇音檔</span>
-                    <button type="button" class="clear-file-btn" onclick="clearSelectedFiles()">✕ 移除音檔</button>
-                </div>
-                <audio id="audioPlayer" controls></audio>
-            </div>
+        <div class="field">
+          <label for="audioInput">上傳語音檔</label>
+          <input id="audioInput" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.webm">
+          <p class="field-hint">支援常見音訊格式，檔案上限 25 MB。語音會先由 Whisper 轉成逐字稿。</p>
         </div>
-
-        <!-- 提示詞與快捷膠囊 -->
-        <div class="form-group">
-            <label for="promptInput">輸入提示詞 (Prompt)</label>
-            <input type="text" id="promptInput" value="請用繁體中文詳細描述這張圖片的內容與重點。">
-            <div class="prompt-chips" id="promptChips"></div>
+        <div class="field">
+          <label for="voiceMode">紀錄類型</label>
+          <select id="voiceMode">
+            <option value="teacher">教師教學反思紀錄</option>
+            <option value="lesson">課堂觀察與學生學習紀錄</option>
+            <option value="meeting">會議／行政工作紀錄</option>
+            <option value="general">一般語音摘要</option>
+          </select>
         </div>
-
-        <button id="submitBtn" class="primary-btn" onclick="analyze()">
-            <span class="spinner" id="btnSpinner"></span>
-            <span id="btnText">啟動影像分析</span>
-        </button>
-
-        <div class="form-group" style="margin-top: 24px; margin-bottom: 0;">
-            <div class="result-header">
-                <label style="margin-bottom: 0;">模型回應</label>
-                <button type="button" class="copy-btn" id="copyBtn" onclick="copyResult()">📋 複製結果</button>
-            </div>
-            <div id="result">系統待命，請先選擇模式並上傳檔案...</div>
+        <div class="field">
+          <label for="voicePrompt">補充整理需求（選填）</label>
+          <textarea id="voicePrompt" rows="3" placeholder="例如：請特別整理學生參與情形，以及下次課程可以調整的地方。"></textarea>
         </div>
+        <button class="primary-button" id="analyzeVoiceBtn" type="button">開始整理語音 <span>→</span></button>
+        <p class="privacy-note">提醒：錄音可能包含學生或同仁資訊，請先取得適當同意並避免輸入可識別個人身分的敏感內容。</p>
+      </section>
 
-        <div class="skill-footer">
-            Enhanced with GitHub Skills: <strong>ui-ux-pro-max-skill</strong> &amp; <strong>anthropics/skills (frontend-design)</strong>
+      <section class="result-panel" aria-live="polite">
+        <div class="result-heading">
+          <div>
+            <p class="eyebrow">AI OUTPUT</p>
+            <h2>分析結果</h2>
+          </div>
+          <button class="text-button" id="copyResultBtn" type="button" disabled>複製結果</button>
         </div>
-    </div>
+        <div id="status" class="status-line" role="status">系統待命，請選擇功能並上傳檔案。</div>
+        <pre id="result">分析完成後，結果會顯示在這裡。</pre>
+      </section>
+    </section>
 
-    <script>
-        const TOKEN_STORAGE_KEY = 'hf_token';
-        const ASR_MODEL = "openai/whisper-large-v3";
-        const CHAT_MODEL = "google/gemma-4-31B-it:novita";
-        const MAX_AUDIO_BYTES = 25 * 1024 * 1024;
-
-        let currentMode = 'image';
-        let selectedImageFile = null;
-        let selectedAudioFile = null;
-        let currentAudioObjectUrl = null;
-
-        const IMAGE_CHIPS = [
-            { label: "一句話中文摘要", text: "請用一句繁體中文精簡描述這張圖片。" },
-            { label: "詳細場景解析", text: "請用繁體中文詳細描述這張圖片的場景、人物動作與色彩氛圍。" },
-            { label: "提取圖片文字 (OCR)", text: "請辨識並完整列出這張圖片中的所有文字內容，並整理成條列式。" }
-        ];
-
-        const AUDIO_CHIPS = [
-            { label: "重點＋情緒＋行動", text: "請用繁體中文根據逐字稿整理：1) 重點摘要 2) 主要情緒或語氣 3) 關鍵主題或行動項目。" },
-            { label: "會議記錄整理", text: "請將這段逐字稿整理成結構化的繁體中文會議摘要與待辦事項。" },
-            { label: "白話精簡翻譯", text: "請將這段語音內容整理成通順易懂的繁體中文重點。" }
-        ];
-
-        // 初始化頁面狀態與拖曳事件
-        window.addEventListener('DOMContentLoaded', () => {
-            syncUrlTokenIfPresent();
-            updateTokenStatusUI();
-            renderPromptChips();
-            setupDropZone('imageDropZone', (file) => handleImageFile(file));
-            setupDropZone('audioDropZone', (file) => handleAudioFile(file));
-        });
-
-        function setupDropZone(zoneId, onFileCallback) {
-            const zone = document.getElementById(zoneId);
-            ['dragenter', 'dragover'].forEach(evtName => {
-                zone.addEventListener(evtName, (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    zone.classList.add('dragover');
-                });
-            });
-            ['dragleave', 'drop'].forEach(evtName => {
-                zone.addEventListener(evtName, (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    zone.classList.remove('dragover');
-                });
-            });
-            zone.addEventListener('drop', (e) => {
-                const files = e.dataTransfer?.files;
-                if (files && files.length > 0) {
-                    onFileCallback(files[0]);
-                }
-            });
-        }
-
-        // 切換影像 / 語音模式
-        function switchMode(mode) {
-            currentMode = mode;
-            document.getElementById('tabImage').classList.toggle('active', mode === 'image');
-            document.getElementById('tabAudio').classList.toggle('active', mode === 'audio');
-            document.getElementById('imagePanel').style.display = mode === 'image' ? 'block' : 'none';
-            document.getElementById('audioPanel').style.display = mode === 'audio' ? 'block' : 'none';
-
-            const promptInput = document.getElementById('promptInput');
-            const btnText = document.getElementById('btnText');
-
-            if (mode === 'image') {
-                promptInput.value = IMAGE_CHIPS[0].text;
-                btnText.innerText = '啟動影像分析';
-            } else {
-                promptInput.value = AUDIO_CHIPS[0].text;
-                btnText.innerText = '啟動語音轉錄與分析';
-            }
-            renderPromptChips();
-        }
-
-        function renderPromptChips() {
-            const container = document.getElementById('promptChips');
-            const list = currentMode === 'image' ? IMAGE_CHIPS : AUDIO_CHIPS;
-            container.innerHTML = '';
-            list.forEach(item => {
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 'chip';
-                btn.innerText = item.label;
-                btn.onclick = () => {
-                    document.getElementById('promptInput').value = item.text;
-                };
-                container.appendChild(btn);
-            });
-        }
-
-        function handleImageFile(file) {
-            if (!file) return;
-            if (!file.type.startsWith('image/')) {
-                alert('請選擇有效的圖片檔案！');
-                return;
-            }
-            selectedImageFile = file;
-            const preview = document.getElementById('imagePreview');
-            const meta = document.getElementById('imageMeta');
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                preview.src = e.target.result;
-                preview.style.display = 'inline-block';
-                meta.style.display = 'block';
-            };
-            reader.readAsDataURL(file);
-        }
-
-        function handleAudioFile(file) {
-            if (!file) return;
-            if (file.size > MAX_AUDIO_BYTES) {
-                alert('音檔超過 25 MB，請壓縮或剪短後再試。');
-                return;
-            }
-            selectedAudioFile = file;
-            if (currentAudioObjectUrl) {
-                URL.revokeObjectURL(currentAudioObjectUrl);
-            }
-            currentAudioObjectUrl = URL.createObjectURL(file);
-            const player = document.getElementById('audioPlayer');
-            player.src = currentAudioObjectUrl;
-            document.getElementById('audioFileName').innerText = `🎵 ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`;
-            document.getElementById('audioPreviewBox').style.display = 'block';
-        }
-
-        function clearSelectedFiles() {
-            selectedImageFile = null;
-            selectedAudioFile = null;
-            document.getElementById('imageInput').value = '';
-            document.getElementById('audioInput').value = '';
-            document.getElementById('imagePreview').style.display = 'none';
-            document.getElementById('imageMeta').style.display = 'none';
-            document.getElementById('audioPreviewBox').style.display = 'none';
-            if (currentAudioObjectUrl) {
-                URL.revokeObjectURL(currentAudioObjectUrl);
-                currentAudioObjectUrl = null;
-            }
-        }
-
-        // Token 管理邏輯
-        function syncUrlTokenIfPresent() {
-            const urlToken = new URLSearchParams(location.search).get('token');
-            if (urlToken && urlToken.trim()) {
-                localStorage.setItem(TOKEN_STORAGE_KEY, urlToken.trim());
-                const url = new URL(location.href);
-                url.searchParams.delete('token');
-                history.replaceState(null, '', url.pathname + url.search + url.hash);
-            }
-        }
-
-        function updateTokenStatusUI() {
-            const token = (localStorage.getItem(TOKEN_STORAGE_KEY) || '').trim();
-            const dot = document.getElementById('tokenDot');
-            const text = document.getElementById('tokenStatusText');
-            if (token) {
-                dot.classList.add('ready');
-                text.innerText = 'HF Token 已就緒';
-                document.getElementById('tokenField').value = token;
-            } else {
-                dot.classList.remove('ready');
-                text.innerText = '尚未設定 Token';
-            }
-        }
-
-        function toggleTokenDrawer() {
-            const drawer = document.getElementById('tokenDrawer');
-            drawer.style.display = drawer.style.display === 'block' ? 'none' : 'block';
-        }
-
-        function saveTokenFromDrawer() {
-            const val = document.getElementById('tokenField').value.trim();
-            if (!val) {
-                localStorage.removeItem(TOKEN_STORAGE_KEY);
-            } else {
-                localStorage.setItem(TOKEN_STORAGE_KEY, val);
-            }
-            updateTokenStatusUI();
-            document.getElementById('tokenDrawer').style.display = 'none';
-        }
-
-        function getHFToken() {
-            const token = (localStorage.getItem(TOKEN_STORAGE_KEY) || '').trim();
-            if (!token) {
-                document.getElementById('tokenDrawer').style.display = 'block';
-                document.getElementById('tokenField').focus();
-            }
-            return token;
-        }
-
-        function setLoading(isLoading, loadingLabel = '運算處理中...') {
-            const submitBtn = document.getElementById('submitBtn');
-            const spinner = document.getElementById('btnSpinner');
-            const btnText = document.getElementById('btnText');
-            submitBtn.disabled = isLoading;
-            spinner.style.display = isLoading ? 'inline-block' : 'none';
-            if (isLoading) {
-                btnText.innerText = loadingLabel;
-            } else {
-                btnText.innerText = currentMode === 'image' ? '啟動影像分析' : '啟動語音轉錄與分析';
-            }
-        }
-
-        function formatFriendlyError(rawMsg) {
-            if (rawMsg.includes('401') || rawMsg.includes('Invalid username or password') || rawMsg.includes('Unauthorized')) {
-                return 'Token 驗證失敗（401），請點擊右上角「設定 HF Token」確認權限是否包含 Inference Providers。';
-            }
-            if (rawMsg.includes('503') || rawMsg.includes('loading')) {
-                return 'Hugging Face 模型正在冷啟動暖機中（503），請稍候約 15–20 秒後再按一次分析。';
-            }
-            return rawMsg;
-        }
-
-        function compressImage(file, maxSize = 1024, quality = 0.85) {
-            return new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                    const img = new Image();
-                    img.onload = function() {
-                        let width = img.width;
-                        let height = img.height;
-                        if (width > height) {
-                            if (width > maxSize) {
-                                height *= maxSize / width;
-                                width = maxSize;
-                            }
-                        } else {
-                            if (height > maxSize) {
-                                width *= maxSize / height;
-                                height = maxSize;
-                            }
-                        }
-                        const canvas = document.createElement('canvas');
-                        canvas.width = width;
-                        canvas.height = height;
-                        const ctx = canvas.getContext('2d');
-                        ctx.drawImage(img, 0, 0, width, height);
-                        resolve(canvas.toDataURL('image/jpeg', quality));
-                    };
-                    img.src = e.target.result;
-                };
-                reader.onerror = reject;
-                reader.readAsDataURL(file);
-            });
-        }
-
-        function fileToBase64(file) {
-            return new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = () => {
-                    const dataUrl = String(reader.result);
-                    const commaIndex = dataUrl.indexOf(',');
-                    resolve(commaIndex >= 0 ? dataUrl.slice(commaIndex + 1) : dataUrl);
-                };
-                reader.onerror = () => reject(new Error('讀取音檔失敗'));
-                reader.readAsDataURL(file);
-            });
-        }
-
-        function extractAsrText(data) {
-            if (!data) return '';
-            if (typeof data === 'string') return data;
-            if (typeof data.text === 'string') return data.text;
-            if (Array.isArray(data) && data[0] && typeof data[0].text === 'string') return data[0].text;
-            if (Array.isArray(data.chunks)) {
-                return data.chunks.map(chunk => chunk.text || '').join(' ').trim();
-            }
-            return '';
-        }
-
-        async function transcribeAudio(apiKey, audioFile) {
-            const base64Audio = await fileToBase64(audioFile);
-            const response = await fetch(`https://router.huggingface.co/hf-inference/models/${ASR_MODEL}`, {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${apiKey}`,
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    inputs: base64Audio,
-                    parameters: { return_timestamps: false }
-                })
-            });
-
-            const data = await response.json().catch(() => ({}));
-            if (!response.ok) {
-                throw new Error(data.error?.message || `HTTP ${response.status}: ${JSON.stringify(data)}`);
-            }
-
-            const text = extractAsrText(data);
-            if (!text) {
-                throw new Error('Whisper 未回傳文字，請確認音檔是否包含清晰語音。');
-            }
-            return text.trim();
-        }
-
-        async function analyzeText(apiKey, instruction, transcript) {
-            const response = await fetch("https://router.huggingface.co/v1/chat/completions", {
-                method: "POST",
-                headers: {
-                    "Authorization": `Bearer ${apiKey}`,
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    model: CHAT_MODEL,
-                    messages: [{
-                        role: "user",
-                        content: `${instruction}\n\n【逐字稿】\n${transcript}`
-                    }],
-                    max_tokens: 500
-                })
-            });
-
-            const data = await response.json().catch(() => ({}));
-            if (!response.ok || !data.choices || data.choices.length === 0) {
-                throw new Error(data.error?.message || `HTTP ${response.status}: ${JSON.stringify(data)}`);
-            }
-            return data.choices[0].message.content.trim();
-        }
-
-        async function analyzeAudio() {
-            const apiKey = getHFToken();
-            if (!apiKey) return;
-            if (!selectedAudioFile) {
-                alert('請先上傳或拖曳一個語音檔！');
-                return;
-            }
-
-            const instruction = document.getElementById('promptInput').value.trim() || AUDIO_CHIPS[0].text;
-            const resultDiv = document.getElementById('result');
-
-            setLoading(true, 'Whisper 語音轉錄中...');
-            resultDiv.innerText = `正在辨識語音（${selectedAudioFile.name}）...`;
-
-            try {
-                const transcript = await transcribeAudio(apiKey, selectedAudioFile);
-                setLoading(true, 'Gemma 語意分析中...');
-                resultDiv.innerText = `【逐字稿】\n${transcript}\n\nAI 摘要分析中...`;
-                const analysis = await analyzeText(apiKey, instruction, transcript);
-                resultDiv.innerText = `【逐字稿】\n${transcript}\n\n【Gemma 分析】\n${analysis}`;
-            } catch (error) {
-                resultDiv.innerText = `發生錯誤：${formatFriendlyError(error.message)}`;
-            } finally {
-                setLoading(false);
-            }
-        }
-
-        async function analyzeImage() {
-            const apiKey = getHFToken();
-            if (!apiKey) return;
-            if (!selectedImageFile) {
-                alert('請先上傳或拖曳一張圖片！');
-                return;
-            }
-
-            const prompt = document.getElementById('promptInput').value.trim() || IMAGE_CHIPS[0].text;
-            const resultDiv = document.getElementById('result');
-
-            setLoading(true, 'Gemma 視覺分析中...');
-            resultDiv.innerText = '正在壓縮影像並傳送至 Gemma-4-31B 分析...';
-
-            try {
-                const base64Image = await compressImage(selectedImageFile);
-                const response = await fetch("https://router.huggingface.co/v1/chat/completions", {
-                    method: "POST",
-                    headers: {
-                        "Authorization": `Bearer ${apiKey}`,
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify({
-                        model: CHAT_MODEL,
-                        messages: [{
-                            role: "user",
-                            content: [
-                                { type: "text", text: prompt },
-                                { type: "image_url", image_url: { url: base64Image } }
-                            ]
-                        }],
-                        max_tokens: 400
-                    })
-                });
-
-                const data = await response.json();
-                if (response.ok && data.choices && data.choices.length > 0) {
-                    resultDiv.innerText = data.choices[0].message.content;
-                } else {
-                    throw new Error(data.error?.message || `HTTP ${response.status}: ${JSON.stringify(data)}`);
-                }
-            } catch (error) {
-                resultDiv.innerText = `發生錯誤：${formatFriendlyError(error.message)}`;
-            } finally {
-                setLoading(false);
-            }
-        }
-
-        function analyze() {
-            if (currentMode === 'audio') {
-                return analyzeAudio();
-            }
-            return analyzeImage();
-        }
-
-        function copyResult() {
-            const text = document.getElementById('result').innerText;
-            navigator.clipboard.writeText(text).then(() => {
-                const btn = document.getElementById('copyBtn');
-                btn.innerText = '✅ 已複製！';
-                setTimeout(() => { btn.innerText = '📋 複製結果'; }, 1800);
-            });
-        }
-    </script>
+    <footer>
+      <span>✿</span> AI 是教學輔助工具，陪伴教師看見更多學習可能。
+    </footer>
+  </main>
+  <script src="script.js"></script>
 </body>
 </html>
