@@ -2,7 +2,7 @@
 title: AI 教育小幫手｜Gemma 多模態分析
 emoji: 🎨
 colorFrom: yellow
-colorTo: orange
+colorTo: yellow
 sdk: static
 pinned: false
 short_description: 學生美術作品形成性回饋與教師語音教學紀錄
