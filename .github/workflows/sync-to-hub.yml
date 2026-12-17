@@ -15,4 +15,4 @@ jobs:
           github_repo_id: ${{ github.repository }}
           huggingface_repo_id: kiki190097/demo2
           hf_token: ${{ secrets.HF_TOKEN }}
-          space_sdk: docker
+          space_sdk: static
