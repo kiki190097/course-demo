@@ -1,6 +1,6 @@
 const TOKEN_STORAGE_KEY = "hf_token";
 const ASR_MODEL = "openai/whisper-large-v3";
-const CHAT_MODEL = "google/gemma-4-31B-it:novita";
+const CHAT_MODEL = "google/gemma-4-31B-it";
 const MAX_AUDIO_BYTES = 25 * 1024 * 1024;
 
 const $ = (id) => document.getElementById(id);
