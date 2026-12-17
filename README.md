@@ -32,7 +32,7 @@ short_description: 學生美術作品形成性回饋與教師語音教學紀錄
 1. Space SDK 使用 Docker。
 2. 在 Hugging Face Space 的 **Settings → Variables and secrets → New secret** 新增：
    - Name：`HF_TOKEN`
-   - Value：你的 Hugging Face Token（只在 Space 設定內輸入，不要放進 GitHub 或網頁程式碼）。
+   - Value：具備 **Inference Providers** 權限的 Hugging Face Token（只在 Space 設定內輸入，不要放進程式碼）。
 3. 儲存 Secret 後，Space 會重新啟動。
 4. 使用者打開網頁即可操作，不會再看到 Token 輸入視窗。
 
