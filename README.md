@@ -34,7 +34,8 @@ short_description: 學生美術作品形成性回饋與教師語音教學紀錄
    - Name：`HF_TOKEN`
    - Value：具備 **Inference Providers** 權限的 Hugging Face Token（只在 Space 設定內輸入，不要放進程式碼）。
 3. 儲存 Secret 後，Space 會重新啟動。
-4. 使用者打開網頁即可操作，不會再看到 Token 輸入視窗。
+4. GitHub Actions 的 Repository Secret 與 Hugging Face Space 的 Runtime Secret 是兩個不同位置：前者的 `HF_TOKEN` 需有推送至 Space 的權限；後者的 `HF_TOKEN` 需有 **Inference Providers** 權限。
+5. 使用者打開網頁即可操作，不會再看到 Token 輸入視窗。
 
 ## 技術
 
@@ -49,6 +50,7 @@ short_description: 學生美術作品形成性回饋與教師語音教學紀錄
 - Token 只由後端讀取環境變數 `HF_TOKEN`，不會傳到瀏覽器。
 - 請避免上傳含有學生姓名、臉部、學號或其他可識別個人資料的內容。
 - 錄音可能涉及學生或同仁個資，請先取得適當同意。
+- 此 Space 若設為公開，任何人都可能呼叫分析 API，並消耗帳號的 Inference Providers 額度或費用；公開提供給學生前，請先評估使用範圍與成本。
 - AI 產出可能有誤；作品評析與教學紀錄都應由教師核對，不應直接作為唯一評量依據。
 
 ## 原始專案
