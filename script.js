@@ -1,10 +1,14 @@
 const MAX_AUDIO_BYTES = 25 * 1024 * 1024;
+// Replace this with the workers.dev URL after creating the Cloudflare Worker.
+const API_BASE_URL = "https://YOUR-WORKER-NAME.YOUR-SUBDOMAIN.workers.dev";
+
 const $ = (id) => document.getElementById(id);
 const resultEl = $("result");
 const statusEl = $("status");
 const artButton = $("analyzeArtBtn");
 const voiceButton = $("analyzeVoiceBtn");
 const copyButton = $("copyResultBtn");
+
 function setStatus(message) { statusEl.textContent = message; }
 function setResult(message) {
   resultEl.textContent = message;
@@ -15,6 +19,12 @@ function setBusy(button, busy, label) {
   button.dataset.originalText ||= button.textContent;
   button.textContent = busy ? label : button.dataset.originalText;
 }
+function apiUrl(path) {
+  if (API_BASE_URL.includes("YOUR-WORKER-NAME")) {
+    throw new Error("管理者尚未完成 AI 後端網址設定。");
+  }
+  return API_BASE_URL.replace(/\/$/, "") + path;
+}
 async function requestJSON(url, options) {
   const response = await fetch(url, options);
   const data = await response.json().catch(() => ({}));
@@ -24,7 +34,7 @@ async function requestJSON(url, options) {
   }
   return data;
 }
-function compressImage(file, maxSize = 1024, quality = 0.85) {
+function compressImage(file, maxSize = 1024, quality = 0.82) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = (event) => {
@@ -34,9 +44,10 @@ function compressImage(file, maxSize = 1024, quality = 0.85) {
         if (width >= height && width > maxSize) { height *= maxSize / width; width = maxSize; }
         else if (height > width && height > maxSize) { width *= maxSize / height; height = maxSize; }
         const canvas = document.createElement("canvas");
-        canvas.width = Math.round(width); canvas.height = Math.round(height);
+        canvas.width = Math.round(width);
+        canvas.height = Math.round(height);
         canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-        canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("圖片壓縮失敗，請更換檔案後再試。")), "image/jpeg", quality);
+        resolve(canvas.toDataURL("image/jpeg", quality));
       };
       img.onerror = () => reject(new Error("無法讀取圖片，請更換檔案後再試。"));
       img.src = event.target.result;
@@ -53,17 +64,21 @@ async function analyzeArtwork() {
   setResult("Gemma 正在觀察作品中的視覺元素…");
   try {
     const image = await compressImage(file);
-    const form = new FormData();
-    form.append("image", image, "artwork.jpg");
-    form.append("grade", $("gradeLevel").value);
-    form.append("focus", $("artFocus").value);
-    form.append("extra", $("artPrompt").value.trim());
-    const data = await requestJSON("/api/analyze-art", { method: "POST", body: form });
+    const data = await requestJSON(apiUrl("/api/analyze-art"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        image,
+        grade: $("gradeLevel").value,
+        focus: $("artFocus").value,
+        extra: $("artPrompt").value.trim()
+      })
+    });
     setResult(data.result);
     setStatus("作品評析完成。請由教師依學生作品與課程脈絡確認回饋。");
   } catch (error) {
     setResult(`發生錯誤：${error.message}`);
-    setStatus("分析未完成，請檢查服務設定、網路或模型服務狀態。");
+    setStatus("分析未完成，請檢查後端網址、服務設定或模型狀態。");
   } finally { setBusy(artButton, false); }
 }
 async function analyzeVoice() {
@@ -78,12 +93,15 @@ async function analyzeVoice() {
     form.append("audio", file, file.name);
     form.append("mode", $("voiceMode").value);
     form.append("extra", $("voicePrompt").value.trim());
-    const data = await requestJSON("/api/analyze-voice", { method: "POST", body: form });
+    const data = await requestJSON(apiUrl("/api/analyze-voice"), {
+      method: "POST",
+      body: form
+    });
     setResult(`【語音逐字稿】\n${data.transcript}\n\n【整理結果】\n${data.analysis}`);
     setStatus("語音紀錄整理完成。請檢查逐字稿與摘要是否正確。");
   } catch (error) {
     setResult(`發生錯誤：${error.message}`);
-    setStatus("語音處理未完成，請檢查音檔、服務設定或模型狀態。");
+    setStatus("語音處理未完成，請檢查音檔、後端網址或模型狀態。");
   } finally { setBusy(voiceButton, false); }
 }
 document.querySelectorAll(".tab-button").forEach(button => {
