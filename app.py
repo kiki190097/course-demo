@@ -88,7 +88,7 @@ async def analyze_art(
     extra: str = Form(""),
     image: UploadFile = File(...),
 ):
-    headers = auth_headers()
+    auth_headers()
     if not image.content_type or not image.content_type.startswith("image/"):
         raise HTTPException(status_code=400, detail="請上傳有效的圖片檔案。")
 
